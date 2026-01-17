@@ -1,0 +1,169 @@
+-- [[ KRAZEX STUDIO | CUSTOMIZABLE FAST WARP LOOP ]] --
+-- Key Source: https://pastebin.com/raw/dxvgBRCS
+
+local KEY_URL = "https://pastebin.com/raw/dxvgBRCS"
+local Player = game:GetService("Players").LocalPlayer
+local CoreGui = game:GetService("CoreGui")
+local RunService = game:GetService("RunService")
+
+-- [[ 1. CLEAN UP ]] --
+if CoreGui:FindFirstChild("KrazexAuthUI") then CoreGui.KrazexAuthUI:Destroy() end
+if CoreGui:FindFirstChild("Rayfield") then CoreGui.Rayfield:Destroy() end
+
+-- [[ 2. LOGIN UI ]] --
+local ScreenGui = Instance.new("ScreenGui", CoreGui)
+ScreenGui.Name = "KrazexAuthUI"
+local Main = Instance.new("Frame", ScreenGui)
+Main.Size = UDim2.new(0, 380, 0, 240)
+Main.Position = UDim2.new(0.5, -190, 0.5, -120)
+Main.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 15)
+local Stroke = Instance.new("UIStroke", Main)
+Stroke.Color = Color3.fromRGB(0, 255, 255)
+Stroke.Thickness = 2.5
+
+local Title = Instance.new("TextLabel", Main)
+Title.Size = UDim2.new(1, 0, 0, 60)
+Title.Text = "KRAZEX | STUDIO"
+Title.TextColor3 = Color3.fromRGB(0, 255, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 22
+Title.BackgroundTransparency = 1
+
+local KeyBox = Instance.new("TextBox", Main)
+KeyBox.Size = UDim2.new(0.8, 0, 0, 45)
+KeyBox.Position = UDim2.new(0.1, 0, 0.4, 0)
+KeyBox.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+KeyBox.PlaceholderText = "กรุณาใส่ Key ของคุณ..."
+KeyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+Instance.new("UICorner", KeyBox)
+
+local LoginBtn = Instance.new("TextButton", Main)
+LoginBtn.Size = UDim2.new(0.8, 0, 0, 50)
+LoginBtn.Position = UDim2.new(0.1, 0, 0.7, 0)
+LoginBtn.BackgroundColor3 = Color3.fromRGB(0, 255, 255)
+LoginBtn.Text = "เริ่มเข้าสู่ระบบ"
+LoginBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", LoginBtn)
+
+-- [[ 3. MAIN SCRIPT FUNCTION ]] --
+local function LaunchKrazex()
+    local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+    local Window = Rayfield:CreateWindow({
+       Name = "🚀 Krazex | Build A Boat ",
+       LoadingTitle = "กำลังโหลดระบบวาร์ปปรับระดับ...",
+       ConfigurationSaving = { Enabled = false }
+    })
+
+    -- GLOBAL SETTINGS
+    _G.AutoFarm = false
+    _G.WarpDelay = 1.0  -- ค่าเริ่มต้น (ช้าลงกว่าเดิม)
+    _G.FarmHeight = 60 
+
+    local FarmTab = Window:CreateTab("Auto Farm", 4483362458)
+
+    FarmTab:CreateSection("⚙️ ตั้งค่าระบบวาร์ป")
+
+    FarmTab:CreateToggle({
+       Name = "เปิดฟาร์มวนลูป (Infinite)",
+       CurrentValue = false,
+       Callback = function(v) 
+           _G.AutoFarm = v 
+           if v then StartUltraWarp() end 
+       end,
+    })
+
+    FarmTab:CreateSlider({
+       Name = "หน่วงเวลาวาร์ปต่อด่าน (วินาที)",
+       Range = {0, 10},
+       Increment = 0.5,
+       CurrentValue = 1,
+       Callback = function(v) _G.WarpDelay = v end,
+    })
+
+    FarmTab:CreateSlider({
+       Name = "ระดับความสูงในการวาร์ป",
+       Range = {0, 150},
+       Increment = 10,
+       CurrentValue = 60,
+       Callback = function(v) _G.FarmHeight = v end,
+    })
+
+    -- [[ ENGINE: CUSTOMIZABLE WARP LOOP ]] --
+    function StartUltraWarp()
+        task.spawn(function()
+            while _G.AutoFarm do
+                pcall(function()
+                    local char = Player.Character or Player.CharacterAdded:Wait()
+                    local hrp = char:WaitForChild("HumanoidRootPart", 10)
+                    local hum = char:WaitForChild("Humanoid", 10)
+                    local stages = workspace:WaitForChild("BoatStages"):WaitForChild("NormalStages")
+
+                    if hrp and hum and hum.Health > 0 then
+                        -- แช่ตัวละครไว้กันดีด
+                        local bv = Instance.new("BodyVelocity", hrp)
+                        bv.Velocity = Vector3.new(0, 0, 0)
+                        bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+
+                        -- เริ่มวาร์ปผ่านด่าน
+                        for i = 1, 10 do
+                            if not _G.AutoFarm or hum.Health <= 0 then break end
+                            local stage = stages:FindFirstChild("CaveStage"..i)
+                            if stage then
+                                local darkness = stage:FindFirstChild("DarknessPart")
+                                if darkness then
+                                    hrp.CFrame = darkness.CFrame * CFrame.new(0, _G.FarmHeight, 0)
+                                    -- หน่วงเวลาตามที่ปรับใน Slider
+                                    task.wait(_G.WarpDelay)
+                                end
+                            end
+                        end
+
+                        -- จบด่านเก็บสมบัติ
+                        if _G.AutoFarm and hum.Health > 0 then
+                            local treasure = stages.TheEnd.GoldenChest.Trigger
+                            hrp.CFrame = treasure.CFrame
+                            task.wait(1.5)
+                            firetouchinterest(hrp, treasure, 0)
+                            firetouchinterest(hrp, treasure, 1)
+                            
+                            -- รอเงินเข้า 10 วิ ก่อนตายวนรอบใหม่
+                            task.wait(10)
+                            
+                            if _G.AutoFarm then
+                                char:BreakJoints()
+                            end
+                        end
+                        if bv then bv:Destroy() end
+                    end
+                end)
+                task.wait(3) -- เวลารอเกิดใหม่
+            end
+        end)
+    end
+
+    -- Noclip อัตโนมัติขณะฟาร์ม
+    RunService.Stepped:Connect(function()
+        if _G.AutoFarm and Player.Character then
+            for _, part in pairs(Player.Character:GetDescendants()) do
+                if part:IsA("BasePart") then part.CanCollide = false end
+            end
+        end
+    end)
+end
+
+-- [[ 4. LOGIN LOGIC ]] --
+LoginBtn.MouseButton1Click:Connect(function()
+    local input = KeyBox.Text:gsub("%s+", "")
+    LoginBtn.Text = "Checking..."
+    task.spawn(function()
+        local success, raw = pcall(function() return game:HttpGet(KEY_URL .. "?t=" .. os.time()) end)
+        if success and raw:find(input) then
+            ScreenGui:Destroy()
+            LaunchKrazex()
+        else
+            LoginBtn.Text = "Key Invalid!"
+            task.wait(1); LoginBtn.Text = "เริ่มเข้าสู่ระบบ"
+        end
+    end)
+end)
